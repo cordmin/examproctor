@@ -531,7 +531,12 @@ tr[id^="grade-row-"].grade-row-disabled td:nth-child(2) {
 .failure-cause { margin:0; padding:11px 14px; border:1px solid rgb(var(--surface-200)); border-radius:10px; background:rgb(var(--surface-50)); font-size:14px; font-weight:700; line-height:1.5; }
 .failure-steps { display:flex; flex-direction:column; gap:8px; }
 .failure-step { display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:44px; padding:7px 8px 7px 14px; border:1px solid rgb(var(--surface-200)); border-radius:10px; font-size:13.5px; line-height:1.45; }
-.failure-step-number { margin-right:8px; color:rgb(var(--brand-500)); }
+.failure-cause-empty { color:#B91C1C; text-align:center; }
+.failure-slots { display:grid; grid-template-columns:repeat(4, 1fr); gap:6px; margin-top:10px; }
+.failure-slot { display:flex; flex-direction:column; padding:6px 9px; border:1px solid rgb(var(--surface-200)); border-radius:8px; background:rgb(var(--surface-0)); }
+.failure-slot span { font-size:11.5px; font-weight:500; color:rgb(var(--stone)); }
+.failure-slot b { font-size:13px; font-weight:700; color:rgb(var(--text-main)); }
+.failure-step-dot { display:inline-block; width:6px; height:6px; margin:0 9px 2px 2px; border-radius:50%; background:rgb(var(--stone)); vertical-align:middle; }
 .failure-step-go { flex:none; display:inline-flex; align-items:center; gap:4px; padding:6px 11px; border:1px solid rgb(var(--surface-300)); border-radius:7px; background:rgb(var(--surface-0)); box-shadow:0 1px 0 rgb(var(--surface-300)); font-size:13px; font-weight:700; white-space:nowrap; cursor:pointer; }
 .failure-step-go:hover { background:rgb(var(--surface-100)); }
 .failure-step-go:active { box-shadow:none; transform:translateY(1px); }

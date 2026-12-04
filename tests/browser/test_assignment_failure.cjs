@@ -38,6 +38,16 @@ const {chromium} = require('playwright');
   }
   await page.evaluate(()=>openAssignmentFailure({failure:{summary:'확인',reasons:[{message:'권한',action:'체크하세요',target:'tab-teachers'}]}}));
   await modal.getByRole('button',{name:'감독 명단'}).click();
+  // 빈 자리는 배지로, 해결 방안은 번호 없이 점으로 보인다.
+  await page.evaluate(()=>openAssignmentFailure({failure:{summary:'현재 2곳에 배정하지 못했습니다.',empty:[{when:'10월 28일 1교시',slot:'1-1 정감독'},{when:'10월 28일 1교시',slot:'<b>x</b>'}],reasons:[{step:'규칙 풀기',target:'rules'}]}}));
+  assert.equal(await page.locator('.failure-slot').count(),2);
+  assert.equal(await page.locator('.failure-slot b').last().textContent(),'<b>x</b>');
+  assert.equal(await page.locator('.failure-step-dot').count(),1);
+  assert.equal(await page.locator('#assignment-failure-reasons').textContent().then(t=>/[①②③]/.test(t)),false);
+  await page.keyboard.press('Escape');
+  await page.evaluate(()=>openAssignmentFailure({failure:{summary:'확인',reasons:[{message:'권한',action:'체크하세요',target:'tab-teachers'}]}}));
+  assert.equal(await page.locator('.failure-slot').count(),0);
+  await modal.getByRole('button',{name:'감독 명단'}).click();
   assert.equal(await page.locator('#tab-teachers').isVisible(),true);
   assert.equal(await modal.isVisible(),false);
   assert.deepEqual(errors,[]);

@@ -2,7 +2,8 @@
 
 교시별로 슬롯을 만들고, 슬롯마다 절대 규칙 -> 형평성 규칙 순으로 후보를 거른 뒤
 피로도/횟수 균형 점수가 가장 낮은 교사를 배정한다. 후보가 없으면 형평성 규칙만
-단계적으로 완화한다(절대 규칙은 완화하지 않는다).
+단계적으로 완화한다(절대 규칙은 완화하지 않는다). 그래도 없으면 그 자리는 비워 두고
+끝까지 배정한 뒤, 빈 자리 목록으로 실패를 알린다.
 
 한 번의 배정은 앞에서 고른 교사 때문에 뒤 슬롯이 막힐 수 있는 순차(욕심쟁이) 방식이다.
 그래서 슬롯 순서·동점 처리를 무작위로 바꿔 TRIES 번 돌리고,
@@ -17,16 +18,24 @@ from validator import summarize
 
 TRIES = 30   # 데이터 60명 x 12교시 기준 1회 약 0.05초
 
-# 배정이 막혔을 때 먼저 풀어 보라고 권하는 순서 (학교 운영에 부담이 적은 것부터).
+# 한 가지만 풀면 빈 자리를 채울 수 있는 까닭: (해결 단계, 해결 방법, 바로 가기 화면)
 # 연속 감독 횟수 제한과 1일 편차는 배정 중에 이미 자동으로 완화하므로 여기 없다.
-RELAX_ORDER = ["수업감독 연속 배정 금지", "복도감독 연속 배정 금지", "동일 학급 연속 배정 금지",
-               "본인 담당교과 배정 금지", "본인 담임학급 배정 금지", "배정 제한 시간 도달"]
+FIXES = {
+    "배정 제외": ("배정 제외된 선생님 {k}명 확인하기", "배정 제외가 실제 계획과 맞는지 확인하세요. 잘못 넣은 제외를 지우면 그만큼 감독할 수 있습니다.", "tab-absences"),
+    "배정 제한 시간 도달": ("배정 제한이 걸린 선생님 {k}명 확인하기", "배정 제외에서 배정 제한을 늘릴 수 있는지 확인하세요.", "tab-absences"),
+    "감독 유형 권한 없음": ("감독 권한이 없는 선생님 {k}명 확인하기", "감독 명단에서 이 감독을 맡을 수 있는 선생님의 권한 체크를 켜세요.", "tab-teachers"),
+    "본인 담임학급 배정 금지": ("본인 담임학급 배정 금지 풀기", "학교 운영상 허용하는 경우에만 배정 규칙에서 담임학급 배정 금지를 해제하세요.", "rules"),
+    "본인 담당교과 배정 금지": ("본인 담당교과 배정 금지 풀기", "학교 운영상 허용하는 경우에만 배정 규칙에서 담당교과 배정 금지를 해제하세요.", "rules"),
+    "동일 학급 연속 배정 금지": ("동일 학급 연속 배정 금지 풀기", "허용하는 경우 배정 규칙에서 동일 학급 연속 배정 금지를 해제하세요.", "rules"),
+    "수업감독 연속 배정 금지": ("수업감독 연속 배정 금지 풀기", "허용하는 경우 배정 규칙에서 수업감독 연속 배정 금지를 해제하세요.", "rules"),
+    "복도감독 연속 배정 금지": ("복도감독 연속 배정 금지 풀기", "허용하는 경우 배정 규칙에서 복도감독 연속 배정 금지를 해제하세요.", "rules"),
+}
 
 
 class AssignmentFailure(Exception):
-    def __init__(self, summary, cause, reasons):
+    def __init__(self, summary, cause, reasons, empty=()):
         super().__init__(summary)
-        self.failure = {"summary": summary, "cause": cause, "reasons": reasons}
+        self.failure = {"summary": summary, "cause": cause, "reasons": reasons, "empty": list(empty)}
 
 
 def run_algorithm(appData):
@@ -288,9 +297,41 @@ def run_algorithm(appData):
 
             return base + random.random() * 0.001
 
+        def slot_label(slot):
+            if slot['type'] == 'class':
+                return f"{slot['name']} {slot['role']}감독"
+            return slot['name'] + (" 부감독" if "(부)" in slot['role'] else "")
+
+        def empty_failure(empty):
+            """빈 자리 목록으로 실패 안내를 만든다. 새 선생님 한 명은 교시마다 한 자리씩 맡으므로
+            가장 많이 빈 교시의 빈 자리 수가 더 필요한 선생님 수다."""
+            order = {p['id']: i for i, p in enumerate(periods_sorted)}
+            empty.sort(key=lambda e: (order[e['period']['id']], slots_by_period[e['period']['id']].index(e['slot'])))
+            per_period = {}
+            for e in empty:
+                per_period[e['period']['id']] = per_period.get(e['period']['id'], 0) + 1
+            need = max(per_period.values())
+            unlock = {}   # 까닭 -> (그것만 풀면 채울 수 있는 빈 자리, 그 선생님)
+            for i, e in enumerate(empty):
+                for t_id, blocks in e['blocks'].items():
+                    if len(blocks) == 1 and next(iter(blocks)) in FIXES:
+                        spots, names = unlock.setdefault(next(iter(blocks)), (set(), set()))
+                        spots.add(i)
+                        names.add(t_id)
+            reasons = []
+            for cause, (spots, names) in sorted(unlock.items(), key=lambda x: -len(x[1][0])):
+                step, action, target = FIXES[cause]
+                step = f"{step.format(k=len(names))} (풀면 빈 자리 {len(spots)}곳 채울 수 있음)"
+                reasons.append({"message": step, "action": action, "target": target, "step": step})
+            step = f"감독 선생님 {need}명 이상 추가하기"
+            reasons.append({"message": step, "action": "감독 명단에 빠진 선생님이 없는지 확인하고 추가하세요.", "target": "tab-teachers", "step": step})
+            summary = f"현재 {len(empty)}곳에 배정하지 못했습니다. 감독 선생님이 최소 {need}명 더 필요합니다."
+            return AssignmentFailure(summary, summary, reasons,
+                                     [{"when": when(e['period']), "slot": slot_label(e['slot'])} for e in empty])
+
         def attempt():
             t_states = new_states()
-            assignments, validation_logs = {t['id']: {} for t in teachers}, []
+            assignments, validation_logs, empty = {t['id']: {} for t in teachers}, [], []
             for p in periods_sorted:
                 p_id  = p['id']
                 date  = p['date']
@@ -351,50 +392,16 @@ def run_algorithm(appData):
                             break
 
                     if not best_teacher:
-                        remedies = {
-                            "전체 배정 제외": ("감독 명단과 배정 제외 설정에서 배정 제외 상태가 실제 계획과 일치하는지 확인하세요.", "tab-teachers"),
-                            "감독 유형 권한 없음": (f"감독 명단에서 {s_gd}학년 {s_rl} 감독이 가능한 교사의 해당 체크를 켜세요.", "tab-teachers"),
-                            "해당 시간 배정 제외": ("배정 제외에서 해당 교시의 전체·학년·학급 제외를 확인하고 잘못 입력한 제외를 수정하세요.", "tab-absences"),
-                            "동시간 중복 배정": ("같은 교시에 한 교사가 두 곳을 감독할 수 없습니다. 감독 가능한 교사를 추가하거나 기초 설정의 교실별 배정 인원이 실제 계획보다 많지 않은지 확인하세요.", "tab-config"),
-                            "배정 제한 시간 도달": ("배정 제외에서 해당 교사의 배정 제한을 확인하고, 가능한 범위에서 늘리거나 감독 인원을 추가하세요.", "tab-absences"),
-                            "본인 담임학급 배정 금지": ("다른 학급을 맡을 수 있는 감독 인원을 확보하세요. 학교 운영상 허용하는 경우에만 배정 규칙에서 담임학급 시간 배정 금지를 해제하세요.", "rules"),
-                            "본인 담당교과 배정 금지": ("해당 과목을 담당하지 않는 감독 인원을 확보하세요. 학교 운영상 허용하는 경우에만 배정 규칙에서 담당교과 시간 배정 금지를 해제하세요.", "rules"),
-                            "동일 학급 연속 배정 금지": ("해당 시간에 다른 교사를 배정할 수 있도록 인원을 확보하거나, 허용하는 경우 배정 규칙에서 동일 학급 연속 배정 금지를 해제하세요.", "rules"),
-                            "수업감독 연속 배정 금지": ("학년별 수업 감독이 가능한 교사를 더 확보하거나, 허용하는 경우 배정 규칙에서 수업감독 연속 배정 금지를 해제하세요.", "rules"),
-                            "복도감독 연속 배정 금지": ("복도감독이 가능한 교사를 더 확보하거나, 허용하는 경우 배정 규칙에서 복도감독 연속 배정 금지를 해제하세요.", "rules"),
-                        }
-                        counts = {}
+                        # 막힌 자리는 비워 두고 끝까지 배정해, 모두 몇 곳이 비는지 한꺼번에 알려 준다.
+                        # 선생님마다 이 자리를 막는 까닭을 모두 모아 둔다 (하나뿐이면 그것만 풀면 들어갈 수 있다).
+                        blocks_here = {}
                         for t in teachers:
-                            if t.get('isAbsentAll', False): reason = "전체 배정 제외"
-                            elif not has_role_permission(t, s_rl, s_gd): reason = "감독 유형 권한 없음"
-                            elif is_absent(t.get('absences', {}), p_id, s_gd, s_nm): reason = "해당 시간 배정 제외"
-                            else: reason = violates_absolute(t, t_states[t['id']], p_id, date, p_num, s_nm, s_rl, s_gd, assigned_this_period)
-                            if reason: counts[reason] = counts.get(reason, 0) + 1
-                        steps = {"전체 배정 제외": "배정 제외 선생님 확인하기", "감독 유형 권한 없음": "감독 권한 확인하기",
-                                 "해당 시간 배정 제외": "배정 제외 확인하기", "동시간 중복 배정": "감독 인원 확인하기",
-                                 "배정 제한 시간 도달": "배정 제한 늘리기"}
-                        step_of = lambda reason: steps.get(reason, f"{reason} 풀기")
-                        reasons = [{"message": f"{reason}: {count}명", "action": remedies[reason][0], "target": remedies[reason][1],
-                                    "step": f"{step_of(reason)} ({count}명)"}
-                                   for reason, count in counts.items()]
-                        # 규칙을 하나만 풀었을 때 이 자리에 들어갈 수 있게 되는 교사 수를 세어,
-                        # 학교 운영에 부담이 적은 규칙부터 '먼저 풀어 볼 규칙'으로 앞에 보여 준다.
-                        unlock = {}
-                        for t in active_teachers:
-                            if not has_role_permission(t, s_rl, s_gd) or is_absent(t.get('absences', {}), p_id, s_gd, s_nm):
-                                continue
                             blocks = set(absolute_blocks(t, t_states[t['id']], p_id, date, p_num, s_nm, s_rl, s_gd, assigned_this_period))
-                            if len(blocks) == 1:
-                                rule = blocks.pop()
-                                unlock[rule] = unlock.get(rule, 0) + 1
-                        tips = [{"message": f"{i}순위로 풀어 볼 규칙: {rule} (풀면 이 자리에 {unlock[rule]}명 배정 가능)",
-                                 "action": remedies[rule][0], "target": remedies[rule][1],
-                                 "step": f"{step_of(rule)} ({unlock[rule]}명 가능)"}
-                                for i, rule in enumerate((r for r in RELAX_ORDER if unlock.get(r)), 1)]
-                        tipped = {r for r in RELAX_ORDER if unlock.get(r)}
-                        reasons = tips + [r for r, reason in zip(reasons, counts) if reason not in tipped]
-                        raise AssignmentFailure(f"{when(p)} {s_nm} {s_rl}감독 자리에 들어갈 수 있는 선생님이 없습니다.",
-                                               f"{when(p)} {s_nm} {s_rl}감독을 맡을 선생님 없음", reasons)
+                            if not has_role_permission(t, s_rl, s_gd): blocks.add("감독 유형 권한 없음")
+                            if t.get('isAbsentAll') or is_absent(t.get('absences', {}), p_id, s_gd, s_nm): blocks.add("배정 제외")
+                            blocks_here[t['id']] = blocks
+                        empty.append({"period": p, "slot": slot, "blocks": blocks_here})
+                        continue
 
                     bt_id = best_teacher['t']['id']
                     best_teacher['assigned_total'] += 1
@@ -417,6 +424,8 @@ def run_algorithm(appData):
                     best_teacher['role_counts'][role_key(label)] += 1
                     assignments[bt_id][p_id] = label
 
+            if empty:
+                raise empty_failure(empty)
             return assignments, validation_logs, t_states
 
         def quality(result):
@@ -428,17 +437,21 @@ def run_algorithm(appData):
             main, sub = (wl, cnt) if bal_strategy == 'FATIGUE' else (cnt, wl)
             return (len(logs), spread(main), spread(sub))
 
-        best, last_error = None, None
+        best, failure, last_error = None, None, None
         for _ in range(TRIES):
             try:
                 result = attempt()
-            except Exception as e:   # 이번 순서로는 막혔다. 다른 순서로 다시 시도한다.
+            except AssignmentFailure as e:   # 이번 순서로는 빈 자리가 생겼다. 다른 순서로 다시 시도한다.
+                if failure is None or len(e.failure['empty']) < len(failure.failure['empty']):
+                    failure = e
+                continue
+            except Exception as e:
                 last_error = e
                 continue
             if best is None or quality(result) < quality(best):
                 best = result
         if best is None:
-            raise last_error
+            raise failure or last_error
         assignments, validation_logs, _ = best
 
         validation = summarize(teachers, periods, assignments,

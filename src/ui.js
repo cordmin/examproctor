@@ -246,18 +246,35 @@ window.openAssignmentFailure = function(result) {
         reasons: [{message: result.error || '상세 오류 정보가 없습니다.',
                    action: '입력한 시험 일정·학년·과목과 감독 명단을 확인한 뒤 다시 실행하세요. 같은 오류가 반복되면 데이터를 저장하고 프로그램을 다시 실행한 뒤, 아래 오류 내용을 전달해 주세요.', target: 'tab-config'}]
     };
-    document.getElementById('assignment-failure-summary').textContent = failure.cause || failure.summary;
+    const summary = document.getElementById('assignment-failure-summary');
+    summary.textContent = failure.cause || failure.summary;
+    if (failure.empty?.length) {   // 빈 자리마다 '날짜 교시 / 자리' 배지를 붙인다
+        summary.className = 'failure-cause failure-cause-empty';
+        const slots = document.createElement('div');
+        slots.className = 'failure-slots';
+        failure.empty.forEach(({when, slot}) => {
+            const badge = document.createElement('div');
+            badge.className = 'failure-slot';
+            const time = document.createElement('span');
+            const place = document.createElement('b');
+            time.textContent = when;
+            place.textContent = slot;
+            badge.append(time, place);
+            slots.appendChild(badge);
+        });
+        summary.appendChild(slots);
+    } else summary.className = 'failure-cause';
     const container = document.getElementById('assignment-failure-reasons');
     container.replaceChildren();
     // step 이 빈 글자인 항목은 원인 칸에 이미 나온 내용이다.
-    (failure.reasons || []).filter(reason => reason.step !== '').forEach((reason, index) => {
+    // 번호를 매기면 추천 순서로 오해할 수 있어 점으로 표시한다.
+    (failure.reasons || []).filter(reason => reason.step !== '').forEach(reason => {
         const row = document.createElement('div');
         row.className = 'failure-step';
         const text = document.createElement('span');
-        const number = document.createElement('span');
-        number.className = 'failure-step-number';
-        number.textContent = String.fromCharCode(0x2460 + index);   // ①②③
-        text.append(number, reason.step || reason.message);
+        const dot = document.createElement('span');
+        dot.className = 'failure-step-dot';
+        text.append(dot, reason.step || reason.message);
         row.appendChild(text);
         if (GO_TARGET_LABELS[reason.target]) {
             const button = document.createElement('button');
