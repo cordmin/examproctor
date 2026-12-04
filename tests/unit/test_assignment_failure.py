@@ -41,33 +41,45 @@ def test_failures():
     assert all(r['action'] and r['target'] for r in reasons)
     assert reasons[0]['step'] == '' and '1학년 교실 감독을 1명으로 줄이기' in [r['step'] for r in reasons]
     assert run_algorithm(data)['failure']['cause'] == '10월 28일 1교시에 선생님 1명 모자람'
-    for field, value, reason in [('isMain', False, '감독 유형 권한 없음'),
-                                 ('homeroom', '1-1', '본인 담임학급 배정 금지'),
-                                 ('subject', '국어', '본인 담당교과 배정 금지'),
-                                 ('absences', {'p1': {'type': 'GRADE', 'target': '1'}}, '해당 시간 배정 제외')]:
+    # 규칙에 막힌 자리는 비워 두고 끝까지 배정한 뒤, 빈 자리 전체와 '하나만 풀면 채울 수 있는' 방법을 알려 준다.
+    for field, value, step in [('isMain', False, '감독 권한이 없는 선생님 2명 확인하기'),
+                               ('homeroom', '1-1', '본인 담임학급 배정 금지 풀기'),
+                               ('subject', '국어', '본인 담당교과 배정 금지 풀기'),
+                               ('absences', {'p1': {'type': 'GRADE', 'target': '1'}}, '배정 제외된 선생님 2명 확인하기')]:
         data = fixture()
         for teacher in data['teachers']: teacher[field] = value
         original = deepcopy(data)
         result = run_algorithm(data)
         assert result['error_type'] == 'CONSTRAINT', result
-        assert any(reason in row['message'] and '2명' in row['message'] for row in result['failure']['reasons']), result
-        assert all(row['action'] and row['target'] for row in result['failure']['reasons'])
-        assert result['failure']['summary'] == '10월 28일 1교시 1-1 정감독 자리에 들어갈 수 있는 선생님이 없습니다.', result
+        failure = result['failure']
+        assert failure['summary'] == '현재 1곳에 배정하지 못했습니다. 감독 선생님이 최소 1명 더 필요합니다.', failure
+        assert failure['empty'] == [{'when': '10월 28일 1교시', 'slot': '1-1 정감독'}], failure
+        assert failure['reasons'][0]['step'] == f'{step} (풀면 빈 자리 1곳 채울 수 있음)', failure
+        assert failure['reasons'][-1]['step'] == '감독 선생님 1명 이상 추가하기'
+        assert all(row['action'] and row['target'] for row in failure['reasons'])
         assert data == original
+    # 빈 자리가 여러 곳이면 모두 세고, 가장 많이 빈 교시의 빈 자리 수만큼 선생님이 더 필요하다.
+    data = fixture()
+    data['config']['classes'] = {'1': 3}
+    data['periods'].append({'id': 'p2', 'date': '2026-10-28', 'name': '2교시'})
+    data['classSubjects']['p2'] = {'1': '수학'}
+    data['teachers'].append(dict(data['teachers'][0], id='2', name='교사2'))
+    for teacher in data['teachers']: teacher['subject'] = '국어'
+    failure = run_algorithm(data)['failure']
+    assert failure['summary'] == '현재 3곳에 배정하지 못했습니다. 감독 선생님이 최소 3명 더 필요합니다.', failure
+    assert [e['when'] for e in failure['empty']] == ['10월 28일 1교시'] * 3 and failure['reasons'][0]['step'].endswith('(풀면 빈 자리 3곳 채울 수 있음)'), failure
     data = fixture()
     data['teachers'] = data['teachers'][:1]
     data['periods'].append({'id': 'p2', 'date': '2026-10-28', 'name': '2교시'})
     data['classSubjects']['p2'] = {'1': '국어'}
     reasons = run_algorithm(data)['failure']['reasons']
-    assert reasons[0]['message'] == '1순위로 풀어 볼 규칙: 동일 학급 연속 배정 금지 (풀면 이 자리에 1명 배정 가능)', reasons
+    assert reasons[0]['step'] == '동일 학급 연속 배정 금지 풀기 (풀면 빈 자리 1곳 채울 수 있음)', reasons
     assert reasons[0]['target'] == 'rules'
-    assert reasons[0]['step'] == '동일 학급 연속 배정 금지 풀기 (1명 가능)', reasons[0]
-    assert len(reasons) == 1   # 추천한 규칙의 '이유' 줄은 겹치므로 뺀다
-    # 담임학급·담당교과 두 규칙에 함께 걸리면 하나만 풀어서는 안 되므로 추천하지 않는다.
+    # 담임학급·담당교과 두 규칙에 함께 걸리면 하나만 풀어서는 안 되므로 선생님 추가만 권한다.
     data = fixture()
     for teacher in data['teachers']: teacher.update(homeroom='1-1', subject='국어')
     reasons = run_algorithm(data)['failure']['reasons']
-    assert not any('순위' in r['message'] for r in reasons) and reasons, reasons
+    assert [r['step'] for r in reasons] == ['감독 선생님 1명 이상 추가하기'], reasons
     data = fixture()
     data['periods'] = []
     assert run_algorithm(data)['error_type'] == 'INPUT'
