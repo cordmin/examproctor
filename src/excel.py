@@ -139,10 +139,10 @@ def write_result(appData, path):
     thin_border = Border(left=Side(style='thin'), right=Side(style='thin'), top=Side(style='thin'), bottom=Side(style='thin'))
     center_align = Alignment(horizontal='center', vertical='center')
     center_align_wrap = Alignment(horizontal='center', vertical='center', wrap_text=True)  # 줄바꿈용 서식
-    # 배정 결과 화면(tab-result.js)과 같은 색: 머리글·배정 칸 연회색, 수업 칸 살구색, 빈 칸 흐린 글자
+    # 배정 결과 화면(tab-result.js)과 같은 색: 머리글 연회색, 배정 칸 하늘색, 수업 칸 살구색, 빈 칸 흐린 글자
     fill = lambda rgb: PatternFill(start_color=rgb, end_color=rgb, fill_type="solid")
     header_fill, side_fill, total_fill = fill("F1F5F9"), fill("F8FAFC"), fill("FEEDED")
-    assigned_fill, class_fill = fill("F1F5F9"), fill("F9F4F1")
+    assigned_fill, class_fill = fill("D4E5F7"), fill("F7E1D4")
     TEXT, SUB_TEXT, EMPTY_TEXT, TOTAL_TEXT = "1E293B", "4A5565", "94A3B8", "F04A4A"
 
     periods_sorted = sorted(appData.get('periods', []), key=lambda x: (x['date'], period_num(x['name'])))
@@ -168,7 +168,7 @@ def write_result(appData, path):
             cidx += pl
 
     def style(ws, align, fixed):
-        """앞 고정 칸(fixed 개)은 굵게, 배정 칸은 연회색(수업만 살구색), '-' 칸은 흐린 글자."""
+        """앞 고정 칸(fixed 개)은 굵게, 배정 칸은 하늘색(수업만 살구색), '-' 칸은 흐린 글자."""
         for r in ws.iter_rows():
             for c in r:
                 c.border = thin_border
