@@ -85,8 +85,8 @@ function buildResultViews() {
     return grades;
 }
 
-// 수업 칸만 살구색(회색과 진하기·밝기는 같고 색깔만 다름)
-const chipBg = txt => txt.includes('(수업)') || txt.includes('(수)') ? 'bg-[#F9F4F1]' : 'bg-slate-100';
+// 배정 칸은 하늘색, 수업 칸만 살구색(둘은 진하기·밝기가 같고 색깔만 다름, excel.py 와 같은 색)
+const chipBg = txt => txt.includes('(수업)') || txt.includes('(수)') ? 'bg-[#F7E1D4]' : 'bg-[#D4E5F7]';
 // 화면에서만 특수를 '특'으로 줄인다. 저장 라벨('1학년(특수2)')은 그대로 둔다.
 const shortSpecial = label => label.replace('(특수', '(특');
 

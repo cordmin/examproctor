@@ -25,7 +25,7 @@ jobs:
   build:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       # APP_VERSION 전체를 변경 성격에 맞게 지정한다. 빌드 횟수는 버전에 쓰지 않는다.
       # 오류 수정: patch / 호환되는 기능 추가: minor / 호환되지 않는 변경: major.
@@ -44,7 +44,7 @@ jobs:
         env:
           REPLACE_EXISTING: ${{ github.event_name == 'workflow_dispatch' && inputs.replace_existing }}
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: '3.12'
 
@@ -77,7 +77,7 @@ jobs:
           git push --force origin "refs/tags/v$env:VERSION"
           if ($LASTEXITCODE -ne 0) { throw '버전 태그를 푸시하지 못했습니다.' }
 
-      - uses: softprops/action-gh-release@v2
+      - uses: softprops/action-gh-release@v3
         with:
           tag_name: v${{ env.VERSION }}
           name: v${{ env.VERSION }}
