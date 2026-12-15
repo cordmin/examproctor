@@ -68,10 +68,13 @@ def clean_text(value):
 
 
 XLSX_TYPES = ('Excel 파일 (*.xlsx)', '모든 파일 (*.*)')
+# 창 아래 파일 종류 칸에 무엇을 고르는 창인지 보이게 한다
+TEACHER_TYPES = ('감독명단 양식 (*.xlsx)', '모든 파일 (*.*)')
+TIMETABLE_TYPES = ('주간시간표 (*.xlsx)', '모든 파일 (*.*)')
 JSON_TYPES = ('JSON 파일 (*.json)', '모든 파일 (*.*)')
 
 # 변경 성격에 맞춰 전체 버전을 지정한다. release.yml이 이 값으로 배포한다.
-APP_VERSION = '1.7.4'
+APP_VERSION = '1.7.5'
 # 스토어판은 Microsoft Store 가 업데이트하므로 비워 둔다 (스토어 정책상 스스로 업데이트 금지).
 UPDATE_REPO = ''
 # 릴리스에 올리는 설치 파일 이름. installer.iss 의 OutputBaseFilename 과 같아야 한다.
@@ -225,9 +228,9 @@ class Api:
 
     # ── 파일 대화상자 ────────────────────────────────────────────────
 
-    def _ask_save(self, filename, file_types):
+    def _ask_save(self, filename, file_types, directory=""):
         return webview.windows[0].create_file_dialog(
-            webview.SAVE_DIALOG, save_filename=filename, file_types=file_types)
+            webview.SAVE_DIALOG, directory=directory, save_filename=filename, file_types=file_types)
 
     def _ask_open(self, file_types, directory=""):
         return webview.windows[0].create_file_dialog(
@@ -307,18 +310,38 @@ class Api:
 
     # ── 엑셀 ─────────────────────────────────────────────────────────
 
-    def download_template(self, teachers=None):
-        result = self._ask_save('감독명단_일괄등록양식.xlsx', XLSX_TYPES)
+    def download_template(self):
+        result = self._ask_save('감독명단_일괄등록양식.xlsx', TEACHER_TYPES, self._template_dir())
         if not result:
             return {"success": False, "canceled": True}
         try:
-            excel.write_template(result[0], teachers)
+            # 지금 명단과 상관없이 늘 같은 양식(예시 파일의 이름·교과·담임·참고)을 준다
+            excel.write_template(result[0], self._example_teachers())
+            self.set_setting('templateDir', os.path.dirname(result[0]))
             return {"success": True, "path": result[0]}
         except Exception as e:
             return {"success": False, "error": str(e)}
 
+    def _example_teachers(self):
+        # 양식에 넣을 예시: 배정결과 예시 파일의 이름·교과·담임·참고 (실행 파일에 이름을 넣지 않는다)
+        try:
+            with open(os.path.join(self._example_dir(), '시험감독_배정결과(예시).json'), encoding='utf-8') as f:
+                return [{key: t.get(key, '') for key in ('name', 'subject', 'homeroom', 'notes')} for t in json.load(f)['teachers']]
+        except (OSError, ValueError, KeyError):
+            return None  # 예시 파일이 없으면 write_template 의 한 줄 예시를 쓴다
+
+    def _template_dir(self):
+        # 명단 양식 저장·불러오기 창을 여는 곳: 마지막으로 양식을 저장한 폴더, 없으면 문서 폴더.
+        # 시간표 예시가 있는 프로그램 폴더에서 열려 엉뚱한 파일을 고르는 일을 막는다.
+        documents = ctypes.create_unicode_buffer(260)
+        ctypes.windll.shell32.SHGetFolderPathW(None, 5, None, 0, documents)  # 5 = 문서 폴더 (OneDrive 로 옮겨도 찾음)
+        for folder in (self.get_settings().get('templateDir'), documents.value):
+            if folder and os.path.isdir(folder):
+                return folder
+        return ''
+
     def upload_excel(self):
-        result = self._ask_open(XLSX_TYPES)
+        result = self._ask_open(TEACHER_TYPES, self._template_dir())
         if not result:
             return {"success": False, "canceled": True}
         try:
@@ -328,7 +351,7 @@ class Api:
 
     def import_timetable(self, kind):
         """kind: 'apin' 또는 'comsi'. 고른 메뉴와 파일 종류가 다르면 알려 준다."""
-        result = self._ask_open(XLSX_TYPES, self._example_dir())
+        result = self._ask_open(TIMETABLE_TYPES, self._example_dir())
         if not result:
             return {"success": False, "canceled": True}
         try:

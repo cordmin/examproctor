@@ -558,7 +558,7 @@ tr[id^="grade-row-"].grade-row-disabled td:nth-child(2) {
 .privacy-body a { text-decoration:underline; }
 .privacy-body table { width:100%; margin:0 0 9px; border-collapse:collapse; font-size:12px; line-height:1.5; }
 .privacy-body th, .privacy-body td { padding:5px 7px; border:1px solid rgb(var(--surface-200)); text-align:left; vertical-align:top; }
-.privacy-body th { font-weight:700; background:rgb(var(--surface-100)); }
+.privacy-body th { font-weight:700; background:rgb(var(--surface-100)); text-align:center; }
 .privacy-body code { font-family:inherit; font-weight:700; }
 #about-update-status { font-size:12px; font-weight:700; color:#263C5C; margin:0; white-space:nowrap; min-height:20px; display:flex; align-items:center; justify-content:center; }
 .about-actions { display:flex; gap:10px; margin-top:0; }

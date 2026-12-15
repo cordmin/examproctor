@@ -25,9 +25,19 @@ assert sum(1 for _, _, g in kim if g == 2) == 21
 assert [4, 6, 0] in kim
 assert excel._lesson_grade('108\n공수') == 1 and excel._lesson_grade('수1 2-10') == 2 and excel._lesson_grade('창체') == 0
 
+# 예시 시간표를 불러오면 예시 json 의 '전체 제외'(지금 시험 교시)가 그대로 나와야 한다 (tab-absences.js importTimetable 과 같은 셈)
+from datetime import date
+exam_grades = set(map(int, example['config']['grades']))
+slots = {(date.fromisoformat(p['date']).weekday(), int(p['name'].replace('교시', ''))): p['id'] for p in example['periods']}
+for t in example['teachers']:
+    busy = {(d, p) for d, p, g in apin[t['name']] if g not in exam_grades}
+    got = {pid for slot, pid in slots.items() if slot in busy}
+    want = {pid for pid in slots.values() if t.get('absences', {}).get(pid, {}).get('type') == 'ALL'}
+    assert got == want, (t['name'], sorted(got ^ want))
+
 api = main.Api.__new__(main.Api)
 with patch.object(main.Api, '_ask_open', return_value=[str(COMSI)]):
     assert api.import_timetable('comsi')['success']
     wrong = api.import_timetable('apin')
     assert not wrong['success'] and '컴시간' in wrong['error']
-print('PASS: comsi/apin timetables read identically; names match example roster; kind mismatch refused')
+print('PASS: comsi/apin timetables read identically; names match example roster; example absences reproduced; kind mismatch refused')

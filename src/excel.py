@@ -48,21 +48,38 @@ def write_template(path, teachers=None):
     return {"success": True, "path": path}
 
 
+def _template_header(row):
+    """감독명단 양식의 머리줄이면 이름 칸 위치(앞에 '순' 칸이 있으면 1)를, 아니면 None 을 돌려준다.
+
+    지금 양식: 순·이름·담당교과·담임학급·참고 / 예전 양식: 성명·담당교과·담임·참고사항
+    """
+    cells = ['' if v is None else str(v).strip() for v in row]
+    start = 1 if cells[:1] == ['순'] else 0
+    head = cells[start:start + 3]
+    if len(head) == 3 and head[0] in ('이름', '성명') and head[1] == '담당교과' and head[2].startswith('담임'):
+        return start
+    return None
+
+
 def read_teachers(path):
     wb = load_workbook(path, data_only=True)
-    ws = wb.active
+    rows = iter(list(wb.active.iter_rows(values_only=True)))
+    wb.close()
+    # 머리줄(이름·담당교과·담임)이 있어야 감독명단 양식으로 본다. 주간시간표 같은 다른 엑셀은 여기서 막는다.
+    start = None
+    for row in rows:
+        start = _template_header(row)
+        if start is not None:
+            break
+    if start is None:
+        raise ValueError("감독명단 양식 파일이 아니에요. [감독명단 양식] 버튼으로 받은 파일에 명단을 적어 불러와 주세요. "
+                         "(주간시간표는 [배정 제외] 화면에서 불러와요)")
     teachers = []
-    has_number_column = False
-    for row in ws.iter_rows(values_only=True):
-        if not row: continue
-        if str(row[0]).strip() == '순':
-            has_number_column = True
-            continue
-        if has_number_column:
-            row = row[1:]
+    for row in rows:
+        row = row[start:]
         if not row or not row[0]: continue
         val_0 = str(row[0]).strip()
-        if "안내:" in val_0 or val_0 in ("성명", "이름"): continue
+        if "안내:" in val_0: continue
 
         homeroom_raw = str(row[2]).strip() if len(row)>2 and row[2] and str(row[2]) != "None" else ""
         homeroom_clean = ""
@@ -78,7 +95,6 @@ def read_teachers(path):
             "name": val_0, "subject": subject, "homeroom": homeroom_clean, "notes": notes,
             "isMain": True, "isSub": True, "isClass1": True, "isClass2": True, "isClass3": True, "isHallway": False, "isSeparated": False, "isSpecial": False
         })
-    wb.close()
     return teachers
 
 
