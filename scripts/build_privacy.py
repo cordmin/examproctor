@@ -114,7 +114,7 @@ PAGE = '''<!DOCTYPE html>
   .table {{ overflow-x:auto; margin:0 0 14px; }}
   table {{ width:100%; min-width:520px; border-collapse:collapse; font-size:14px; line-height:1.6; }}
   th, td {{ padding:9px 12px; border:1px solid var(--line); text-align:left; vertical-align:top; }}
-  th {{ background:var(--head); font-weight:700; }}
+  th {{ background:var(--head); font-weight:700; text-align:center; }}
   @page {{ size:A4; margin:17mm 16mm; }}
   @media print {{ main {{ max-width:none; padding:0; }} h2 {{ break-after:avoid; margin-top:26px; }} tr, li, table {{ break-inside:avoid; }} .table {{ overflow:visible; }} table {{ min-width:0; }} }}
   @media (max-width:520px) {{ main {{ padding:36px 16px 56px; }} h1 {{ font-size:23px; }} h2 {{ font-size:16.5px; }} }}
