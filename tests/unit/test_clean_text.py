@@ -38,6 +38,7 @@ if __name__ == '__main__':
     with TemporaryDirectory() as folder:
         api = main.Api.__new__(main.Api)
         api.data_file = str(Path(folder) / 'data.json')
+        api.settings_file = str(Path(folder) / 'settings.json')
         bad = {'teachers': [{'id': PAYLOAD, 'name': PAYLOAD}], 'config': {'subjects': [PAYLOAD]}}
 
         source = Path(folder) / 'bad.json'
@@ -53,6 +54,7 @@ if __name__ == '__main__':
         assert_clean(api.load_data())
 
         book = Workbook()
+        book.active.append(['이름', '담당교과', '담임학급', '참고'])
         book.active.append([PAYLOAD, PAYLOAD, PAYLOAD, PAYLOAD])
         sheet = Path(folder) / 'bad.xlsx'
         book.save(sheet)

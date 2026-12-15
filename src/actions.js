@@ -77,8 +77,15 @@ window.removeDate = function(d) {
     autoSyncPeriods();
 };
 window.updateGradeSubject = function(pid, g, s) { if(!appData.classSubjects[pid]) appData.classSubjects[pid]={}; appData.classSubjects[pid][g]=s; renderSubjectsTab(); };
-document.getElementById('btn-upload-csv').addEventListener('click', () => { window.pywebview.api.upload_excel().then(res => { if (res.success) { res.teachers.forEach((t, i) => appData.teachers.push({ id:'T'+Date.now()+i, absences:{}, ...t })); renderTeachers(); renderAbsencesTab(); showToast(`${res.teachers.length}명 추가 완료!`, "success"); } else if (!res.canceled) showToast("업로드 오류: \n" + res.error, "error"); }); });
-document.getElementById('btn-download-template').addEventListener('click', () => { window.pywebview.api.download_template(appData.teachers).then(res => { if(res.success) showToast("양식 저장 완료!", "success"); }); });
+// 불러온 명단으로 바꾼다(뒤에 덧붙이지 않는다). 이미 명단이 있으면 먼저 묻는다. 몇 명만 더할 때는 '감독인원 추가'를 쓴다.
+document.getElementById('btn-upload-csv').addEventListener('click', () => { window.pywebview.api.upload_excel().then(res => {
+    if (!res.success) { if (!res.canceled) showToast('명단 불러오기 실패: ' + res.error, 'error'); return; }
+    if (!res.teachers.length) return showToast('명단 불러오기 실패: 양식에 선생님 이름이 없어요.', 'error');
+    const replace = () => { appData.teachers = res.teachers.map((t, i) => ({ id:'T'+Date.now()+i, absences:{}, ...t })); renderTeachers(); renderAbsencesTab(); showToast(`${res.teachers.length}명을 불러왔습니다.`, "success"); };
+    if (!appData.teachers.length) return replace();
+    openConfirmModal("명단 바꾸기", `지금 명단 ${appData.teachers.length}명을 지우고 새 명단 ${res.teachers.length}명으로 바꿀까요?<br>지금 선생님들에게 표시한 배정 제외도 함께 지워집니다.`, "바꾸기", replace);
+}); });
+document.getElementById('btn-download-template').addEventListener('click', () => { window.pywebview.api.download_template().then(res => { if(res.success) showToast("양식 저장 완료!", "success"); }); });
 document.getElementById('btn-clear-teachers').addEventListener('click', () => { openConfirmModal("명단 전체 초기화", "등록된 모든 교사 명단을 삭제하시겠습니까?", "전체 삭제", () => { appData.teachers = []; renderTeachers(); renderAbsencesTab(); showToast("명단이 삭제되었습니다.", "success"); }); });
 document.querySelectorAll('.grade-toggle').forEach(toggle => { toggle.addEventListener('click', () => {
     const g = parseInt(toggle.dataset.grade), row = document.getElementById(`grade-row-${g}`);
