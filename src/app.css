@@ -579,7 +579,7 @@ tr[id^="grade-row-"].grade-row-disabled td:nth-child(2) {
 
 .update-spinner { width: 16px; height: 16px; border: 2px solid #CBD5E1; border-top-color: #2563EB; border-radius: 50%; animation: updateSpin .8s linear infinite; }
 @keyframes updateSpin { to { transform: rotate(360deg); } }
-#update-modal-message { height:72px; padding-top:2px; overflow-y:auto; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+/* 안내 문장 칸은 글 길이만큼 늘어난다. 받는 중에는 아래에 진행 표시(24px) 자리를 더 둔다 */
 #update-modal[data-busy="true"] #update-modal-message { padding-bottom:24px; }
 #update-download-progress { position:absolute; left:0; right:0; bottom:0; }
 #update-modal button:disabled { opacity: .55; cursor: wait; }
