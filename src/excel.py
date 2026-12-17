@@ -15,9 +15,13 @@ from labels import grade_of, parse_label, period_num, role_key
 # 과목 저장 값 -> 화면·엑셀 이름 ('자습' 은 '수업'으로 보인다. tab-setup.js 의 subjectLabel 과 같다)
 SUBJECT_LABEL = {'자습': '수업'}
 
+# 프로그램이 만드는 엑셀 파일 속성의 '만든이' (안 정하면 openpyxl 로 찍힌다)
+AUTHOR = '이경민'
+
 def write_template(path, teachers=None):
 
     wb = Workbook()
+    wb.properties.creator = AUTHOR
     ws = wb.active
     ws.title = "감독명단양식"
 
@@ -150,6 +154,7 @@ RESULT_ROLES = [('정', '정'), ('부', '부'), ('복도', '복'), ('분리', '�
 def write_result(appData, path):
 
     wb = Workbook()
+    wb.properties.creator = AUTHOR
 
     # --- 엑셀 스타일 정의 ---
     thin_border = Border(left=Side(style='thin'), right=Side(style='thin'), top=Side(style='thin'), bottom=Side(style='thin'))

@@ -96,6 +96,7 @@
         <symbol id="i-search" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol>
         <symbol id="i-swap" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3 4 7l4 4"/><path d="M4 7h16"/><path d="m16 21 4-4-4-4"/><path d="M20 17H4"/></symbol>
         <symbol id="i-info" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></symbol>
+        <symbol id="i-help" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></symbol>
     </svg>
 
     <!-- ── 커스텀 타이틀바 (frameless 창) ─────────────────────────────── -->
@@ -107,7 +108,9 @@
             <button id="btn-update" type="button" class="hidden px-2 py-0.5 rounded-md bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-[11.5px] font-bold cursor-pointer transition-colors">업데이트</button>
         </span>
         <div class="flex items-center space-x-4">
-            <button id="btn-tour" title="사용 안내 다시 보기" onclick="startTour()" class="w-6 h-6 flex items-center justify-center text-chrome-text/80 hover:text-chrome-text rounded-md cursor-pointer transition-colors font-bold text-[14px]">?</button>
+            <button id="btn-tour" title="사용 안내 다시 보기" aria-label="사용 안내 다시 보기" onclick="startTour()" class="w-6 h-6 flex items-center justify-center text-chrome-text/80 hover:text-chrome-text rounded-md cursor-pointer transition-colors">
+                <svg class="w-4 h-4"><use href="#i-help"/></svg>
+            </button>
             <button id="win-min" title="최소화" class="w-6 h-6 flex items-center justify-center text-chrome-text/80 hover:text-chrome-text rounded-md cursor-pointer transition-colors">
                 <svg class="w-4 h-4"><use href="#i-minus"/></svg>
             </button>
@@ -897,16 +900,22 @@
                 <h3 class="font-bold text-[14.5px]">새 버전 업데이트</h3>
                 <button type="button" id="update-modal-close" onclick="closeUpdateModal()" title="닫기" aria-label="닫기" class="modal-close w-6 h-6 flex items-center justify-center text-chrome-text/80 hover:text-white rounded-md cursor-pointer transition-colors"><svg class="w-4 h-4 -translate-x-[0.5px]"><use href="#i-x"/></svg></button>
             </div>
-            <div class="px-6 pt-3 pb-4 flex flex-col gap-4">
-                <div class="relative">
+            <div class="px-6 pt-[20px] pb-4 flex flex-col gap-4">
+                <div class="relative mb-[8px]">
                 <p id="update-modal-message" class="text-[13.5px] font-bold text-text-main text-center leading-relaxed whitespace-pre-line" aria-live="polite">새 버전이 나왔습니다. 지금 업데이트하시겠습니까?</p>
                 <div id="update-download-progress" class="invisible flex items-center justify-center gap-2 text-[12.5px] text-stone" role="status"><span class="update-spinner" aria-hidden="true"></span>업데이트 파일을 준비하고 있습니다.</div>
                 </div>
                 <div class="text-[15px] font-bold text-text-main text-center p-3.5 bg-surface-50 rounded-xl border border-surface-200">
                     <span id="update-from"></span> <span class="text-pebble mx-1">→</span> <span id="update-to" class="text-[#2563EB]"></span>
                 </div>
-                <!-- 바뀐 점: RELEASE_NOTES.md 의 '- [꼬리표] 제목 | 설명' 한 줄이 상자 하나 -->
-                <div id="update-notes" class="hidden flex flex-col gap-2"></div>
+                <!-- 바뀐 점: RELEASE_NOTES.md 의 '- [꼬리표] 문장' 한 줄이 상자 하나. 처음엔 접혀 있고 한 번 누르면 모두 펼쳐진다 -->
+                <details id="update-notes-box" class="hidden group">
+                    <summary class="relative px-8 py-2.5 bg-surface-50 border border-surface-200 rounded-[10px] text-[13px] font-bold text-text-main text-center list-none cursor-pointer">
+                        업데이트 내역 <span id="update-notes-count"></span>건
+                        <svg class="absolute right-3 top-1/2 -mt-[7px] w-3.5 h-3.5 text-pebble transition-transform group-open:rotate-180" aria-hidden="true"><use href="#i-chevron-down"/></svg>
+                    </summary>
+                    <div id="update-notes" class="mt-2 flex flex-col gap-2"></div>
+                </details>
             </div>
             <div class="px-5 py-3.5 bg-surface-50 border-t border-surface-100 flex justify-end gap-2.5 flex-shrink-0">
                 <button id="update-modal-ok" class="px-4 py-2 bg-brand-600 hover:bg-brand-700 text-brand-text font-bold rounded-lg text-[13px] shadow-sm cursor-pointer transition-colors">지금 업데이트</button>
