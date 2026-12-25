@@ -5,7 +5,7 @@ document.addEventListener('mouseup', () => { isDragging = false; isRightDragging
 
 // ── 사이드바 내비게이션 ────────────────────────────────────────────────
 const NAV_ITEMS = [
-    { action: 'reset',        label: '전체 초기화', icon: 'refresh' },
+    { action: 'reset',        label: '전체 초기화', icon: 'reset' },
     { target: 'tab-config',   label: '기초 설정', icon: 'settings' },
     { target: 'tab-teachers', label: '감독 명단', icon: 'users' },
     { target: 'tab-absences', label: '배정 제외', icon: 'clipboard-list' },
