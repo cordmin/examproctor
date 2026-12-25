@@ -40,39 +40,29 @@ function askUpdate(res, startImmediately = false) {
     const progress = document.getElementById('update-download-progress');
     document.getElementById('update-from').textContent = res.current;
     document.getElementById('update-to').textContent = res.version;
-    // 바뀐 점 한 줄 = 상자 하나. '[꼬리표] 문장' 에서 꼬리표는 없어도 된다. 못 읽었으면 숨긴다.
-    // 상자들은 '업데이트 내역 N건' 묶음 안에 접혀 있다가 한 번 누르면 모두 펼쳐진다.
+    // 바뀐 점 한 줄 = 목록 한 줄. 앞의 '[꼬리표]'는 빼고 보인다. 못 읽었으면 숨긴다.
     const notes = document.getElementById('update-notes');
     const notesBox = document.getElementById('update-notes-box');
-    const el = (tag, cls, text) => Object.assign(document.createElement(tag), { className: cls, textContent: text || '' });
-    notes.replaceChildren(...(res.notes || []).map(line => {
-        const [, label, sentence] = line.match(/^(?:\[([^\]]+)\]\s*)?(.*)$/);
-        const card = el('div', 'bg-surface-50 border border-surface-200 rounded-[10px] px-3 py-2.5 text-[12.5px] leading-normal text-text-main break-keep');
-        if (label) card.append(el('span', 'inline-block mr-1.5 px-1.5 py-px rounded-sm bg-brand-600 text-brand-text text-[11px] font-bold align-[1px]', label));
-        card.append(sentence);
-        return card;
-    }));
-    document.getElementById('update-notes-count').textContent = notes.children.length;
-    notesBox.open = false;
+    notes.replaceChildren(...(res.notes || []).map(line => Object.assign(document.createElement('li'), { textContent: line.replace(/^\[[^\]]+\]\s*/, '') })));
     notesBox.classList.toggle('hidden', !notes.children.length);
     confirm.disabled = later.disabled = close.disabled = false;
     confirm.textContent = '지금 업데이트'; later.textContent = '나중에';
-    message.textContent = '새 버전이 나왔습니다. 지금 업데이트하시겠습니까?';
-    progress.classList.add('invisible');
+    message.textContent = '작업한 내용은 자동 저장됩니다. 설치가 끝나면 프로그램이 자동 재시작됩니다.';
+    progress.classList.add('hidden');
     confirm.onclick = async () => {
         if (m.dataset.busy === 'true') return;
         m.dataset.busy = 'true';
         confirm.disabled = later.disabled = close.disabled = true;
-        confirm.textContent = '준비 중…';
-        message.textContent = '설치가 시작되면 별도 창에서 진행 상황을 안내합니다.';   // 받는 중이라는 말은 아래 진행 표시가 한다
-        progress.classList.remove('invisible');
+        confirm.textContent = '받는 중…';
+        message.textContent = '새 버전을 받는 중입니다.\n받기가 끝나면 프로그램이 종료되고, 별도 창에서 설치 진행 상황을 안내합니다.';
+        progress.classList.remove('hidden');
         try {
             const result = await window.pywebview.api.install_update(res.version, appData);
             if (!result.success) throw new Error(result.error || '설치를 시작하지 못했습니다.');
             message.textContent = '설치를 시작했습니다.\n별도 안내 창에서 설치와 재실행 상태를 확인해 주세요.';
         } catch (error) {
             message.textContent = `업데이트를 시작하지 못했습니다.\n${error.message || error}`;
-            progress.classList.add('invisible');
+            progress.classList.add('hidden');
             m.dataset.busy = 'false';
             confirm.disabled = later.disabled = close.disabled = false;
             confirm.textContent = '다시 시도'; later.textContent = '닫기';

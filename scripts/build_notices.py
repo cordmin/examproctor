@@ -130,6 +130,8 @@ The MIT License (MIT) (for the icons derived from Feather)
 ''' + mit('2013-present Cole Bemis').split('\n', 2)[2]),
     ('Noto Serif KR 글꼴 (Motto Serif KR 이름으로 줄인 것)', '', 'OFL-1.1',
      (SRC / 'motto-serif-LICENSE.txt').read_text(encoding='utf-8-sig').strip()),
+    ('Pretendard 글꼴', '1.3.9', 'OFL-1.1',
+     (SRC / 'pretendard-LICENSE.txt').read_text(encoding='utf-8-sig').strip()),
     ('Inno Setup (설치 프로그램)', '', 'Inno Setup License', '''Inno Setup License
 ==================
 

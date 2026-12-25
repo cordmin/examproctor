@@ -173,6 +173,7 @@ function fitZoom() {
     root.style.zoom = z;
     // 타이틀바는 콘텐츠의 화면 맞춤 배율과 무관하게 같은 크기를 유지한다.
     document.getElementById('titlebar').style.zoom = 1 / z;
+    document.querySelector('.update-panel').style.zoom = 1 / z;   // 학급 편성의 업데이트 창과 같은 크기로
     root.style.setProperty('--vw', innerWidth / z / 100 + 'px');
     root.style.setProperty('--vh', innerHeight / z / 100 + 'px');
     // zoom 아래 1px 테두리는 장치 픽셀 단위로 내림되어 그려진다(1.35배면 1장치픽셀).

@@ -12,19 +12,14 @@ const assert=require('node:assert/strict');const path=require('node:path');const
    assert.deepEqual(await bounds(about),original,`Status ${status} changes modal geometry`);
   }
   await page.locator('#about-modal .modal-close').click();
-  await page.evaluate(()=>askUpdate({current:'v1.2.2',version:'v1.2.3'}));await page.waitForTimeout(180);
-  // 안내 칸은 글 길이만큼 늘어난다. 상태가 바뀌어도 창 너비는 그대로, 위아래 여백은 고르게.
-  // 받는 중에는 아래쪽 여백을 진행 표시 밑에서 잰다.
+  await page.evaluate(()=>askUpdate({current:'v1.2.2',version:'v1.2.3',notes:['[변경] 첫째 줄','둘째 줄']}));await page.waitForTimeout(180);
+  // 안내 글과 진행 막대는 버전·내역 아래에 차례로 놓인다. 상태가 바뀌어도 창 너비는 그대로, 겹치거나 넘치지 않는다.
   const update=page.locator('#update-modal > div');const panelWidth=(await bounds(update))[2];
-  const spacing=()=>page.locator('#update-modal-message').evaluate(el=>{
-   const range=document.createRange();range.selectNodeContents(el);const text=range.getBoundingClientRect();
-   const header=document.querySelector('#update-modal .modal-header').getBoundingClientRect();
-   const version=document.getElementById('update-from').parentElement.getBoundingClientRect();
-   const progress=document.getElementById('update-download-progress');const shown=!progress.classList.contains('invisible');
-   const below=shown?progress.getBoundingClientRect():text;
-   return {top:text.top-header.bottom,bottom:version.top-below.bottom,overlap:shown&&text.bottom>progress.getBoundingClientRect().top};
-  });
-  const even=async state=>{const s=await spacing();assert.ok(Math.abs(s.top-s.bottom)<3&&!s.overlap,`${state} ${JSON.stringify(s)}`);assert.equal((await bounds(update))[2],panelWidth,`${state} changes modal width`);};
+  const even=async state=>{
+   const s=await page.evaluate(()=>{const r=e=>e.getBoundingClientRect();const v=r(document.getElementById('update-from').parentElement),n=document.getElementById('update-notes-box'),m=r(document.getElementById('update-modal-message')),p=document.getElementById('update-download-progress'),f=r(document.getElementById('update-modal-ok').parentElement);
+    const order=[v.bottom];if(!n.classList.contains('hidden'))order.push(r(n).top,r(n).bottom);order.push(m.top,m.bottom);if(!p.classList.contains('hidden'))order.push(r(p).top,r(p).bottom);order.push(f.top);return order;});
+   assert.ok(s.every((y,i)=>!i||y>=s[i-1]),`${state} ${JSON.stringify(s)}`);assert.equal((await bounds(update))[2],panelWidth,`${state} changes modal width`);};
+  assert.deepEqual(await page.locator('#update-notes li').allTextContents(),['첫째 줄','둘째 줄']);
   await even('ready');
   await page.locator('#update-modal-ok').click();await even('downloading');
   await page.evaluate(()=>window.resolveInstall({success:false,error:'테스트 다운로드 실패'}));await page.waitForFunction(()=>!document.getElementById('update-modal-ok').disabled);
@@ -32,5 +27,5 @@ const assert=require('node:assert/strict');const path=require('node:path');const
   await page.locator('#update-modal-ok').click();await page.evaluate(()=>window.resolveInstall({success:true}));await page.waitForFunction(()=>document.getElementById('update-modal-message').textContent.includes('설치를 시작했습니다'));
   await even('success');await page.close();
  }
- console.log('PASS: about check idle/pending/latest/error and update ready/downloading/retry/success keep width and even message spacing at 3 window sizes');
+ console.log('PASS: about check idle/pending/latest/error and update ready/downloading/retry/success keep width and message order at 3 window sizes');
 }finally{await browser.close()}})().catch(e=>{console.error(e);process.exitCode=1});

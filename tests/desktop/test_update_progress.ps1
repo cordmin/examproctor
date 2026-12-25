@@ -1,4 +1,4 @@
-$ErrorActionPreference = 'Stop'
+﻿$ErrorActionPreference = 'Stop'
 $src = (Resolve-Path (Join-Path $PSScriptRoot '..\..\src')).Path
 $source = Get-Content "$src/update-progress.ps1" -Raw -Encoding UTF8
 function Get-Process {

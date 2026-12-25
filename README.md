@@ -47,7 +47,7 @@
 
 - 화면 · [Tailwind CSS](https://tailwindcss.com) (MIT), [flatpickr](https://github.com/flatpickr/flatpickr) (MIT), [Lucide](https://lucide.dev) 아이콘 (ISC)
 - 창·엑셀 · [pywebview](https://github.com/r0x0r/pywebview) (BSD-3-Clause), [openpyxl](https://openpyxl.readthedocs.io) (MIT)
-- 글꼴 · [Noto Serif KR](https://fonts.google.com/noto/specimen/Noto+Serif+KR) (SIL OFL 1.1)
+- 글꼴 · [Noto Serif KR](https://fonts.google.com/noto/specimen/Noto+Serif+KR), [Pretendard](https://github.com/orioncactus/pretendard) (SIL OFL 1.1)
 - 그 밖의 구성 요소 라이선스는 [THIRD-PARTY-NOTICES](src/THIRD-PARTY-NOTICES.txt) 참고
 
 <details>
